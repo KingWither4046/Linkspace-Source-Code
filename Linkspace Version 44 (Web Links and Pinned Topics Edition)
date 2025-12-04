@@ -1,0 +1,1963 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linkspace - Pinned Topics Edition</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            background-color: #1f2937 !important;
+        }
+        
+        .post-media {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        
+        .video-container {
+            position: relative;
+            max-width: 100%;
+            margin: 10px 0;
+        }
+        
+        .video-container video {
+            width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            background: #000;
+        }
+        
+        .notification-badge {
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            position: absolute;
+            top: -5px;
+            right: -5px;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast.error {
+            background: #ef4444;
+        }
+        
+        .eagle-logo {
+            background: linear-gradient(135deg, #ea580c 0%, #fb923c 50%, #fdba74 100%);
+            box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+        }
+        
+        .eagle-svg {
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+        
+        .pinned-topic {
+            border-left: 3px solid #ea580c;
+            background: rgba(234, 88, 12, 0.1);
+        }
+        
+        .admin-badge {
+            background: linear-gradient(135deg, #dc2626 0%, #f97316 100%);
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #374151;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ea580c 0%, #fb923c 100%);
+            transition: width 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .desktop-only {
+                display: none;
+            }
+            
+            #sidebar {
+                display: none;
+            }
+            
+            .flex-1 {
+                margin-left: 0 !important;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .mobile-only {
+                display: none;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="bg-gray-50 min-h-full">
+  <div id="app" class="min-h-full"><!-- Header -->
+   <header class="bg-gray-800 shadow-sm border-b border-gray-700 sticky top-0 z-50">
+    <div class="px-4 py-3">
+     <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+       <div class="w-12 h-12 eagle-logo rounded-xl flex items-center justify-center">
+        <svg class="w-8 h-8 text-white eagle-svg" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+        </svg>
+       </div>
+       <div>
+        <h1 class="text-xl font-bold text-white">Linkspace</h1><a href="https://hgpproducts.my.canva.site/hgp-website" target="_blank" rel="noopener noreferrer" class="text-xs text-orange-400 hover:text-orange-300 underline">Go to Parent Website</a>
+       </div>
+      </div>
+      <div class="flex items-center space-x-4"><!-- Search -->
+       <div class="relative desktop-only flex items-center space-x-2"><select id="searchFilter" class="px-3 py-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"> <option value="posts">Posts</option> <option value="topics">Topics</option> </select>
+        <div class="relative"><input type="text" id="searchInput" placeholder="Search posts..." class="pl-10 pr-4 py-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent w-64">
+         <svg class="absolute left-3 top-2.5 h-5 w-5 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+         </svg>
+        </div>
+       </div><!-- Admin Controls -->
+       <div id="adminControls" class="hidden flex items-center space-x-2"><button id="forceUpdateBtn" class="p-2 text-orange-400 hover:text-orange-300 relative" title="Force Update">
+         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+         </svg></button>
+       </div><!-- Notifications -->
+       <div class="relative"><button id="notificationBtn" class="p-2 text-gray-300 hover:text-orange-400 relative">
+         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-3-3h-2m-3-2v-2a6 6 0 10-12 0v2l-2 2v1h16v-1z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.73 21a2 2 0 01-3.46 0" />
+         </svg>
+         <div id="notificationBadge" class="notification-badge hidden">
+          0
+         </div></button>
+       </div><!-- User Menu -->
+       <div class="flex items-center space-x-2">
+        <div id="userInfo" class="hidden flex items-center space-x-2"><img id="userAvatar" class="w-8 h-8 rounded-full cursor-pointer hover:ring-2 hover:ring-orange-500" src="" alt="Avatar" onclick="showProfileModal()">
+         <div class="desktop-only">
+          <div class="flex items-center space-x-1"><span id="userName" class="text-sm font-medium text-gray-300 cursor-pointer hover:text-orange-400" onclick="showProfileModal()"></span> <span id="adminBadge" class="hidden admin-badge">ADMIN</span>
+          </div>
+         </div>
+        </div><button id="authBtn" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-medium"> Sign In </button>
+       </div>
+      </div>
+     </div><!-- Mobile Search -->
+     <div class="mobile-only mt-3 space-y-2"><select id="mobileSearchFilter" class="w-full px-3 py-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"> <option value="posts">Posts</option> <option value="topics">Topics</option> </select>
+      <div class="relative"><input type="text" id="mobileSearchInput" placeholder="Search posts..." class="w-full pl-10 pr-4 py-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+       <svg class="absolute left-3 top-2.5 h-5 w-5 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+       </svg>
+      </div>
+     </div>
+    </div>
+   </header><!-- Force Update Progress -->
+   <div id="updateProgress" class="hidden bg-gray-800 border-b border-gray-700 p-4">
+    <div class="max-w-4xl mx-auto">
+     <div class="flex items-center space-x-3 mb-2">
+      <svg class="h-5 w-5 text-orange-400 animate-spin" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg><span class="text-white font-medium" id="updateMessage">System Update in Progress...</span>
+     </div>
+     <div class="progress-bar">
+      <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+     </div>
+    </div>
+   </div><!-- Main Content -->
+   <main class="flex min-h-full"><!-- Left Sidebar - Pinned Topics Only -->
+    <aside id="sidebar" class="w-64 bg-gray-800 border-r border-gray-700 p-4 space-y-4 fixed top-16 left-0 h-full overflow-y-auto">
+     <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold text-white">Pinned Topics</h3>
+     </div>
+     <div id="pinnedTopicsList" class="space-y-2"><!-- Pinned topics will be populated here -->
+     </div><button id="browseTopicsBtn" class="w-full bg-blue-900 hover:bg-blue-800 text-blue-300 py-2 px-3 rounded-lg text-sm font-medium"> 📋 Browse All Topics </button> <button id="createTopicBtn" class="w-full bg-orange-900 hover:bg-orange-800 text-orange-300 py-2 px-3 rounded-lg text-sm font-medium"> + Create Topic </button>
+    </aside><!-- Posts Feed -->
+    <div class="flex-1 bg-gray-900 p-6 ml-64"><!-- Create Post Button -->
+     <div id="createPostButton" class="mb-6"><button onclick="showCreatePost()" class="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 p-4 rounded-lg border-2 border-dashed border-gray-600 hover:border-orange-500 transition-colors">
+       <div class="flex items-center justify-center space-x-2">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg><span class="font-medium">Create a Post</span>
+       </div></button>
+     </div><!-- Create Post -->
+     <div id="createPostSection" class="bg-gray-800 rounded-lg shadow-sm p-6 mb-6 hidden">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="text-lg font-semibold text-white">Create a Post</h2><button id="closeCreatePost" class="text-gray-400 hover:text-gray-200">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg></button>
+      </div>
+      <form id="createPostForm">
+       <div class="mb-4"><input type="text" id="postTitle" placeholder="Post title..." class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required>
+       </div>
+       <div class="mb-4"><textarea id="postContent" placeholder="What's on your mind? You can add links like https://example.com" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent h-32 resize-none" required></textarea>
+       </div>
+       <div class="mb-4"><label for="postColor" class="block text-sm font-medium text-gray-300 mb-2">Text Color</label>
+        <div class="flex items-center space-x-3"><input type="color" id="postColor" value="#ffffff" class="w-12 h-12 rounded cursor-pointer"> <span class="text-sm text-gray-400">Choose a color for your post text</span>
+        </div>
+       </div>
+       <div class="mb-4"><select id="postTopic" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"> <option value="">Select a topic...</option> </select>
+       </div>
+       <div class="flex flex-wrap gap-4 mb-4"><label class="flex items-center space-x-2 cursor-pointer bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-lg">
+         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+         </svg><span class="text-sm">Add Image</span> <input type="file" id="postImage" accept="image/*" class="hidden"> </label> <label class="flex items-center space-x-2 cursor-pointer bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-lg">
+         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+         </svg><span class="text-sm">Add Video</span> <input type="file" id="postVideo" accept="video/*" class="hidden"> </label>
+       </div>
+       <div id="mediaPreview" class="mb-4 hidden">
+        <div class="relative inline-block"><img id="imagePreview" class="hidden post-media" alt="Preview">
+         <video id="videoPreview" class="hidden post-media" controls></video><button type="button" id="removeMedia" class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600">×</button>
+        </div>
+       </div>
+       <div class="flex justify-end"><button type="submit" id="submitPost" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-lg font-medium"> Post </button>
+       </div>
+      </form>
+     </div><!-- Posts List -->
+     <div id="postsList" class="space-y-6"><!-- Posts will be populated here -->
+     </div>
+    </div>
+   </main><!-- Browse Topics Modal -->
+   <div id="browseTopicsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-2xl mx-4 max-h-96 overflow-y-auto">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-semibold text-white">Browse All Topics</h2><button id="closeBrowseTopics" class="text-gray-400 hover:text-gray-200">
+       <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div>
+     <div id="allTopicsList" class="space-y-3"><!-- All topics will be populated here -->
+     </div>
+    </div>
+   </div><!-- Auth Modal -->
+   <div id="authModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+     <h2 id="authTitle" class="text-xl font-semibold text-white mb-4">Sign In</h2>
+     <form id="authForm">
+      <div class="mb-4"><label for="authUsername" class="block text-sm font-medium text-gray-300 mb-2">Username</label> <input type="text" id="authUsername" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required>
+      </div>
+      <div class="mb-4"><label for="authPassword" class="block text-sm font-medium text-gray-300 mb-2">Password</label> <input type="password" id="authPassword" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required>
+      </div>
+      <div id="registerFields" class="hidden">
+       <div class="mb-4"><label for="authEmail" class="block text-sm font-medium text-gray-300 mb-2">Email</label> <input type="email" id="authEmail" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+       </div>
+       <div class="mb-6"><label class="flex items-center space-x-2 cursor-pointer bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-3 rounded-lg">
+         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+         </svg><span class="text-sm">Profile Picture (Optional)</span> <input type="file" id="authAvatar" accept="image/*" class="hidden"> </label>
+       </div>
+      </div>
+      <div class="flex space-x-3 mb-3"><button type="button" id="cancelAuth" class="flex-1 bg-gray-600 hover:bg-gray-500 text-gray-200 py-2 px-4 rounded-lg"> Cancel </button> <button type="submit" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg"> <span id="authSubmitText">Sign In</span> </button>
+      </div><button type="button" id="toggleAuthMode" class="w-full text-sm text-orange-400 hover:text-orange-300"> Don't have an account? Register </button>
+     </form>
+    </div>
+   </div><!-- Topic Modal -->
+   <div id="topicModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+     <h2 class="text-xl font-semibold text-white mb-4">Create Topic</h2>
+     <form id="topicForm">
+      <div class="mb-4"><label for="topicName" class="block text-sm font-medium text-gray-300 mb-2">Topic Name</label> <input type="text" id="topicName" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required>
+      </div>
+      <div class="mb-4"><label for="topicDescription" class="block text-sm font-medium text-gray-300 mb-2">Description</label> <textarea id="topicDescription" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent h-24 resize-none"></textarea>
+      </div>
+      <div class="mb-6"><label class="flex items-center space-x-2 cursor-pointer bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-3 rounded-lg">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg><span class="text-sm">Topic Banner (Optional)</span> <input type="file" id="topicBanner" accept="image/*" class="hidden"> </label>
+       <div id="bannerPreview" class="mt-3 hidden"><img id="bannerPreviewImg" class="w-full h-32 object-cover rounded-lg" alt="Banner preview"> <button type="button" id="removeBanner" class="mt-2 text-sm text-red-400 hover:text-red-300">Remove Banner</button>
+       </div>
+      </div>
+      <div class="flex space-x-3"><button type="button" id="cancelTopic" class="flex-1 bg-gray-600 hover:bg-gray-500 text-gray-200 py-2 px-4 rounded-lg"> Cancel </button> <button type="submit" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg"> Create </button>
+      </div>
+     </form>
+    </div>
+   </div><!-- Profile Modal -->
+   <div id="profileModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-semibold text-white">Edit Profile</h2><button id="closeProfileModal" class="text-gray-400 hover:text-gray-200">
+       <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div>
+     <form id="profileForm">
+      <div class="mb-4 text-center"><img id="profilePreview" class="w-20 h-20 rounded-full mx-auto mb-3" src="" alt="Profile Preview"> <label class="cursor-pointer bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-lg text-sm inline-block"> Change Picture <input type="file" id="newProfilePic" accept="image/*" class="hidden"> </label>
+      </div>
+      <div class="mb-4"><label for="profileUsername" class="block text-sm font-medium text-gray-300 mb-2">Username</label> <input type="text" id="profileUsername" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required>
+      </div>
+      <div class="mb-6"><label for="profileEmail" class="block text-sm font-medium text-gray-300 mb-2">Email</label> <input type="email" id="profileEmail" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required>
+      </div>
+      <div class="flex space-x-3"><button type="button" id="cancelProfile" class="flex-1 bg-gray-600 hover:bg-gray-500 text-gray-200 py-2 px-4 rounded-lg"> Cancel </button> <button type="submit" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg"> Save Changes </button>
+      </div>
+     </form>
+    </div>
+   </div><!-- Ban User Modal -->
+   <div id="banUserModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-semibold text-white">Ban User</h2><button id="closeBanModal" class="text-gray-400 hover:text-gray-200">
+       <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div>
+     <form id="banUserForm"><input type="hidden" id="banUserId">
+      <div class="mb-4">
+       <p class="text-gray-300">Banning user: <span id="banUsername" class="font-semibold text-white"></span></p>
+      </div>
+      <div class="mb-4"><label for="banDuration" class="block text-sm font-medium text-gray-300 mb-2">Ban Duration</label> <select id="banDuration" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" required> <option value="10">10 minutes</option> <option value="30">30 minutes</option> <option value="60">1 hour</option> <option value="360">6 hours</option> <option value="720">12 hours</option> <option value="1440">1 day</option> <option value="4320">3 days</option> </select>
+      </div>
+      <div class="mb-6"><label for="banReason" class="block text-sm font-medium text-gray-300 mb-2">Reason (optional)</label> <textarea id="banReason" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent h-20 resize-none" placeholder="Reason for ban..."></textarea>
+      </div>
+      <div class="flex space-x-3"><button type="button" id="cancelBan" class="flex-1 bg-gray-600 hover:bg-gray-500 text-gray-200 py-2 px-4 rounded-lg"> Cancel </button> <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg"> Ban User </button>
+      </div>
+     </form>
+    </div>
+   </div><!-- Force Update Modal -->
+   <div id="forceUpdateModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-semibold text-white">Force System Update</h2><button id="closeUpdateModal" class="text-gray-400 hover:text-gray-200">
+       <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div>
+     <form id="forceUpdateForm">
+      <div class="mb-6"><label for="updateMessageInput" class="block text-sm font-medium text-gray-300 mb-2">Update Message</label> <input type="text" id="updateMessageInput" class="w-full p-3 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" placeholder="e.g., System Maintenance..." required>
+      </div>
+      <div class="flex space-x-3"><button type="button" id="cancelUpdate" class="flex-1 bg-gray-600 hover:bg-gray-500 text-gray-200 py-2 px-4 rounded-lg"> Cancel </button> <button type="submit" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg"> Start Update </button>
+      </div>
+     </form>
+    </div>
+   </div><!-- Notifications Panel -->
+   <div id="notificationsPanel" class="fixed top-16 right-4 w-80 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-40 hidden max-h-96 overflow-y-auto">
+    <div class="p-4 border-b border-gray-700 flex items-center justify-between">
+     <h3 class="font-semibold text-white">Notifications</h3><button id="clearAllNotifications" class="text-sm text-orange-400 hover:text-orange-300"> Clear All </button>
+    </div>
+    <div id="notificationsList" class="divide-y divide-gray-700"><!-- Notifications will be populated here -->
+    </div>
+   </div>
+  </div>
+  <script>
+        // Global state
+        let currentUser = null;
+        let posts = [];
+        let topics = [];
+        let users = [];
+        let replies = [];
+        let likes = [];
+        let notifications = [];
+        let pinnedTopics = [];
+        let currentRecordCount = 0;
+        let selectedTopic = null;
+        let isRegistering = false;
+
+        // Default configuration
+        const defaultConfig = {
+            site_title: "Linkspace",
+            site_subtitle: "Pinned Topics Edition",
+            primary_color: "#ea580c",
+            background_color: "#1f2937",
+            text_color: "#ffffff",
+            surface_color: "#374151",
+            button_text: "Sign In",
+            create_post_title: "Create a Post"
+        };
+
+        // Admin credentials
+        const ADMIN_USERNAME = "Linkspace Admin";
+        const ADMIN_PASSWORD = "passthisword";
+
+        // Data handler for SDK
+        const dataHandler = {
+            onDataChanged(data) {
+                // Update record count
+                currentRecordCount = data.length;
+                
+                // Separate data by type
+                posts = data.filter(item => item.type === 'post');
+                topics = data.filter(item => item.type === 'topic');
+                users = data.filter(item => item.type === 'user');
+                replies = data.filter(item => item.type === 'reply');
+                likes = data.filter(item => item.type === 'like');
+                notifications = data.filter(item => item.type === 'notification');
+                pinnedTopics = data.filter(item => item.type === 'pinnedTopics');
+                
+                // Check if admin exists
+                checkAndCreateAdmin();
+                
+                // Check if current user is banned
+                if (currentUser) {
+                    const userRecord = users.find(u => u.id === currentUser.id);
+                    if (userRecord && userRecord.banned) {
+                        const banUntil = new Date(userRecord.banUntil);
+                        if (banUntil > new Date()) {
+                            const reason = userRecord.banReason ? ` Reason: ${userRecord.banReason}` : '';
+                            showToast(`You are banned until ${banUntil.toLocaleString()}.${reason}`, 'error');
+                            currentUser = null;
+                            updateAuthUI();
+                        }
+                    }
+                }
+                
+                // Update UI
+                renderPosts();
+                renderPinnedTopics();
+                renderAllTopics();
+                updateNotifications();
+            }
+        };
+
+        // Initialize SDK
+        async function initializeApp() {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.init(dataHandler);
+                if (!result.isOk) {
+                    showToast('Failed to initialize data storage', 'error');
+                }
+            }
+            
+            if (window.elementSdk) {
+                await window.elementSdk.init({
+                    defaultConfig,
+                    onConfigChange: async (config) => {
+                        // Update site title and subtitle
+                        const titleEl = document.querySelector('h1');
+                        const subtitleEl = document.querySelector('p.text-xs');
+                        const authBtn = document.getElementById('authBtn');
+                        const createPostTitle = document.querySelector('#createPostSection h2');
+                        
+                        if (titleEl) titleEl.textContent = config.site_title || defaultConfig.site_title;
+                        if (subtitleEl) subtitleEl.textContent = config.site_subtitle || defaultConfig.site_subtitle;
+                        if (authBtn && !currentUser) authBtn.textContent = config.button_text || defaultConfig.button_text;
+                        if (createPostTitle) createPostTitle.textContent = config.create_post_title || defaultConfig.create_post_title;
+                        
+                        // Update colors
+                        const primaryColor = config.primary_color || defaultConfig.primary_color;
+                        const backgroundColor = config.background_color || defaultConfig.background_color;
+                        const textColor = config.text_color || defaultConfig.text_color;
+                        const surfaceColor = config.surface_color || defaultConfig.surface_color;
+                        
+                        document.body.style.backgroundColor = backgroundColor;
+                        document.body.style.color = textColor;
+                        
+                        // Update logo color
+                        const logo = document.querySelector('.eagle-logo');
+                        if (logo) logo.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}cc 50%, ${primaryColor}99 100%)`;
+                        
+                        // Update primary buttons
+                        const primaryButtons = document.querySelectorAll('.bg-orange-600');
+                        primaryButtons.forEach(btn => {
+                            btn.style.backgroundColor = primaryColor;
+                        });
+                    },
+                    mapToCapabilities: (config) => ({
+                        recolorables: [
+                            {
+                                get: () => config.primary_color || defaultConfig.primary_color,
+                                set: (value) => {
+                                    if (window.elementSdk) {
+                                        window.elementSdk.setConfig({ primary_color: value });
+                                    }
+                                }
+                            },
+                            {
+                                get: () => config.background_color || defaultConfig.background_color,
+                                set: (value) => {
+                                    if (window.elementSdk) {
+                                        window.elementSdk.setConfig({ background_color: value });
+                                    }
+                                }
+                            },
+                            {
+                                get: () => config.text_color || defaultConfig.text_color,
+                                set: (value) => {
+                                    if (window.elementSdk) {
+                                        window.elementSdk.setConfig({ text_color: value });
+                                    }
+                                }
+                            },
+                            {
+                                get: () => config.surface_color || defaultConfig.surface_color,
+                                set: (value) => {
+                                    if (window.elementSdk) {
+                                        window.elementSdk.setConfig({ surface_color: value });
+                                    }
+                                }
+                            }
+                        ],
+                        borderables: [],
+                        fontEditable: undefined,
+                        fontSizeable: undefined
+                    }),
+                    mapToEditPanelValues: (config) => new Map([
+                        ["site_title", config.site_title || defaultConfig.site_title],
+                        ["site_subtitle", config.site_subtitle || defaultConfig.site_subtitle],
+                        ["button_text", config.button_text || defaultConfig.button_text],
+                        ["create_post_title", config.create_post_title || defaultConfig.create_post_title]
+                    ])
+                });
+            }
+            
+            setupEventListeners();
+        }
+
+        // Admin check and creation
+        async function checkAndCreateAdmin() {
+            const adminExists = users.find(u => u.username === ADMIN_USERNAME);
+            if (!adminExists && currentRecordCount < 999) {
+                const adminUser = {
+                    type: 'user',
+                    id: generateId(),
+                    username: ADMIN_USERNAME,
+                    email: 'admin@linkspace.com',
+                    password: ADMIN_PASSWORD,
+                    avatar: '',
+                    createdAt: new Date().toISOString(),
+                    banned: false,
+                    banUntil: '',
+                    isAdmin: true
+                };
+                
+                if (window.dataSdk) {
+                    await window.dataSdk.create(adminUser);
+                }
+            }
+        }
+
+        // Utility functions
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type === 'error' ? 'error' : ''}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function timeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 1) return 'Just now';
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            return `${days}d ago`;
+        }
+        
+        function formatLinksInText(text) {
+            const urlRegex = /(https?:\/\/[^\s]+)/g;
+            return text.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-orange-400 underline hover:text-orange-300">$1</a>');
+        }
+
+        function processFile(file, callback, isProfilePicture = false) {
+            if (!file || file.size === 0) {
+                showToast('Invalid or corrupted file', 'error');
+                return;
+            }
+
+            const maxSize = isProfilePicture ? 10 * 1024 : 5 * 1024 * 1024;
+            if (file.size > maxSize) {
+                const sizeLimit = isProfilePicture ? '10KB' : '5MB';
+                showToast(`File too large. Maximum size is ${sizeLimit}`, 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (!e.target.result) {
+                    showToast('Failed to read file', 'error');
+                    return;
+                }
+                callback(e.target.result);
+            };
+            reader.onerror = function() {
+                showToast('Error reading file. Please try again.', 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Authentication functions
+        function showAuthModal() {
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+
+        function hideAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+            document.getElementById('authForm').reset();
+            document.getElementById('registerFields').classList.add('hidden');
+            isRegistering = false;
+            updateAuthModalMode();
+        }
+
+        function toggleAuthMode() {
+            isRegistering = !isRegistering;
+            updateAuthModalMode();
+        }
+
+        function updateAuthModalMode() {
+            const title = document.getElementById('authTitle');
+            const registerFields = document.getElementById('registerFields');
+            const submitText = document.getElementById('authSubmitText');
+            const toggleBtn = document.getElementById('toggleAuthMode');
+            const emailField = document.getElementById('authEmail');
+            
+            if (isRegistering) {
+                title.textContent = 'Register';
+                registerFields.classList.remove('hidden');
+                submitText.textContent = 'Register';
+                toggleBtn.textContent = 'Already have an account? Sign In';
+                emailField.setAttribute('required', 'required');
+            } else {
+                title.textContent = 'Sign In';
+                registerFields.classList.add('hidden');
+                submitText.textContent = 'Sign In';
+                toggleBtn.textContent = "Don't have an account? Register";
+                emailField.removeAttribute('required');
+            }
+        }
+
+        async function handleAuth(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value.trim();
+            
+            if (!username || !password) {
+                showToast('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (isRegistering) {
+                // Registration
+                if (currentRecordCount >= 999) {
+                    showToast('Maximum limit of 999 items reached. Cannot register new users.', 'error');
+                    return;
+                }
+                
+                const email = document.getElementById('authEmail').value.trim();
+                const avatarFile = document.getElementById('authAvatar').files[0];
+                
+                if (!email) {
+                    showToast('Please provide an email address', 'error');
+                    return;
+                }
+                
+                // Check if username or email already exists
+                const existingUser = users.find(u => u.username === username || u.email === email);
+                if (existingUser) {
+                    showToast('Username or email already exists', 'error');
+                    return;
+                }
+                
+                const userData = {
+                    type: 'user',
+                    id: generateId(),
+                    username,
+                    email,
+                    password,
+                    avatar: '',
+                    createdAt: new Date().toISOString(),
+                    banned: false,
+                    banUntil: '',
+                    isAdmin: false
+                };
+                
+                if (avatarFile) {
+                    processFile(avatarFile, async (avatarData) => {
+                        userData.avatar = avatarData;
+                        await createUser(userData);
+                    }, true);
+                } else {
+                    await createUser(userData);
+                }
+            } else {
+                // Sign In
+                const user = users.find(u => u.username === username && u.password === password);
+                
+                if (!user) {
+                    showToast('Invalid username or password', 'error');
+                    return;
+                }
+                
+                // Check if user is banned
+                if (user.banned && user.banUntil) {
+                    const banUntil = new Date(user.banUntil);
+                    if (banUntil > new Date()) {
+                        const reason = user.banReason ? ` Reason: ${user.banReason}` : '';
+                        showToast(`You are banned until ${banUntil.toLocaleString()}.${reason}`, 'error');
+                        return;
+                    } else {
+                        // Unban user if ban has expired
+                        const updatedUser = { ...user, banned: false, banUntil: '', banReason: '' };
+                        if (window.dataSdk) {
+                            await window.dataSdk.update(updatedUser);
+                        }
+                    }
+                }
+                
+                currentUser = user;
+                updateAuthUI();
+                hideAuthModal();
+                showToast(`Welcome back, ${user.username}!`);
+            }
+        }
+
+        async function createUser(userData) {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.create(userData);
+                if (result.isOk) {
+                    currentUser = userData;
+                    updateAuthUI();
+                    hideAuthModal();
+                    showToast(`Welcome to Linkspace, ${userData.username}!`);
+                } else {
+                    showToast('Failed to create account. Please try again.', 'error');
+                }
+            }
+        }
+
+        function updateAuthUI() {
+            const authBtn = document.getElementById('authBtn');
+            const userInfo = document.getElementById('userInfo');
+            const adminControls = document.getElementById('adminControls');
+            const adminBadge = document.getElementById('adminBadge');
+            
+            if (currentUser) {
+                authBtn.textContent = 'Sign Out';
+                userInfo.classList.remove('hidden');
+                
+                const userAvatar = document.getElementById('userAvatar');
+                const userName = document.getElementById('userName');
+                
+                userAvatar.src = currentUser.avatar || `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#2563eb"/><circle cx="16" cy="12" r="5" fill="white"/><path d="M16 18c-6 0-10 3-10 8h20c0-5-4-8-10-8z" fill="white"/></svg>')}`;
+                userName.textContent = currentUser.username;
+                
+                // Show admin badge and controls if user is admin
+                if (currentUser.isAdmin) {
+                    adminBadge.classList.remove('hidden');
+                    adminControls.classList.remove('hidden');
+                } else {
+                    adminBadge.classList.add('hidden');
+                    adminControls.classList.add('hidden');
+                }
+            } else {
+                const config = window.elementSdk?.config || defaultConfig;
+                authBtn.textContent = config.button_text || defaultConfig.button_text;
+                userInfo.classList.add('hidden');
+                adminControls.classList.add('hidden');
+            }
+        }
+
+        function handleAuthButton() {
+            if (currentUser) {
+                currentUser = null;
+                updateAuthUI();
+                showToast('Signed out successfully');
+            } else {
+                showAuthModal();
+            }
+        }
+
+        // Profile functions
+        function showProfileModal() {
+            if (!currentUser) {
+                showToast('Please sign in first', 'error');
+                return;
+            }
+            
+            document.getElementById('profilePreview').src = currentUser.avatar || `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="#2563eb"/><circle cx="40" cy="30" r="12" fill="white"/><path d="M40 44c-14 0-24 8-24 20h48c0-12-10-20-24-20z" fill="white"/></svg>')}`;
+            document.getElementById('profileUsername').value = currentUser.username;
+            document.getElementById('profileEmail').value = currentUser.email;
+            
+            document.getElementById('profileModal').classList.remove('hidden');
+        }
+
+        function hideProfileModal() {
+            document.getElementById('profileModal').classList.add('hidden');
+            document.getElementById('profileForm').reset();
+        }
+
+        async function handleProfileUpdate(event) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                showToast('Please sign in first', 'error');
+                return;
+            }
+            
+            const username = document.getElementById('profileUsername').value.trim();
+            const email = document.getElementById('profileEmail').value.trim();
+            const newPicFile = document.getElementById('newProfilePic').files[0];
+            
+            if (!username || !email) {
+                showToast('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            const existingUser = users.find(u => u.id !== currentUser.id && (u.username === username || u.email === email));
+            if (existingUser) {
+                showToast('Username or email already taken', 'error');
+                return;
+            }
+            
+            const updatedUser = {
+                ...currentUser,
+                username,
+                email
+            };
+            
+            if (newPicFile) {
+                processFile(newPicFile, async (avatarData) => {
+                    updatedUser.avatar = avatarData;
+                    await updateUserProfile(updatedUser);
+                }, true);
+            } else {
+                await updateUserProfile(updatedUser);
+            }
+        }
+
+        async function updateUserProfile(updatedUser) {
+            if (window.dataSdk) {
+                const userRecord = users.find(u => u.id === currentUser.id);
+                if (!userRecord) {
+                    showToast('User record not found. Please sign in again.', 'error');
+                    return;
+                }
+                
+                const userToUpdate = { ...userRecord, ...updatedUser };
+                
+                const result = await window.dataSdk.update(userToUpdate);
+                if (result.isOk) {
+                    currentUser = updatedUser;
+                    updateAuthUI();
+                    hideProfileModal();
+                    showToast('Profile updated successfully!');
+                } else {
+                    showToast('Failed to update profile. Please try again.', 'error');
+                }
+            }
+        }
+
+        // Admin functions
+        function showBanUserModal(userId, username) {
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Admin access required', 'error');
+                return;
+            }
+            
+            document.getElementById('banUserId').value = userId;
+            document.getElementById('banUsername').textContent = username;
+            document.getElementById('banUserModal').classList.remove('hidden');
+        }
+
+        function hideBanUserModal() {
+            document.getElementById('banUserModal').classList.add('hidden');
+            document.getElementById('banUserForm').reset();
+        }
+
+        async function handleBanUser(event) {
+            event.preventDefault();
+            
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Admin access required', 'error');
+                return;
+            }
+            
+            const userId = document.getElementById('banUserId').value;
+            const duration = parseInt(document.getElementById('banDuration').value);
+            const reason = document.getElementById('banReason').value.trim();
+            
+            const userToBan = users.find(u => u.id === userId);
+            if (!userToBan) {
+                showToast('User not found', 'error');
+                return;
+            }
+            
+            if (userToBan.isAdmin) {
+                showToast('Cannot ban admin users', 'error');
+                return;
+            }
+            
+            const banUntil = new Date();
+            banUntil.setMinutes(banUntil.getMinutes() + duration);
+            
+            const updatedUser = {
+                ...userToBan,
+                banned: true,
+                banUntil: banUntil.toISOString(),
+                banReason: reason,
+                bannedBy: currentUser.username
+            };
+            
+            if (window.dataSdk) {
+                const result = await window.dataSdk.update(updatedUser);
+                if (result.isOk) {
+                    hideBanUserModal();
+                    showToast(`User ${userToBan.username} has been banned`);
+                } else {
+                    showToast('Failed to ban user', 'error');
+                }
+            }
+        }
+
+        function showForceUpdateModal() {
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Admin access required', 'error');
+                return;
+            }
+            
+            document.getElementById('forceUpdateModal').classList.remove('hidden');
+        }
+
+        function hideForceUpdateModal() {
+            document.getElementById('forceUpdateModal').classList.add('hidden');
+            document.getElementById('forceUpdateForm').reset();
+        }
+
+        async function handleForceUpdate(event) {
+            event.preventDefault();
+            
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Admin access required', 'error');
+                return;
+            }
+            
+            const message = document.getElementById('updateMessageInput').value.trim();
+            
+            hideForceUpdateModal();
+            
+            // Show progress bar
+            const updateProgress = document.getElementById('updateProgress');
+            const updateMessage = document.getElementById('updateMessage');
+            const progressFill = document.getElementById('progressFill');
+            
+            updateProgress.classList.remove('hidden');
+            updateMessage.textContent = message || 'System Update in Progress...';
+            
+            // Simulate update progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    
+                    setTimeout(() => {
+                        updateProgress.classList.add('hidden');
+                        progressFill.style.width = '0%';
+                        showToast('Update completed successfully!');
+                    }, 1000);
+                }
+                progressFill.style.width = `${progress}%`;
+            }, 300);
+        }
+
+        // Topic functions
+        function showTopicModal() {
+            if (!currentUser) {
+                showToast('Please sign in to create topics', 'error');
+                return;
+            }
+            document.getElementById('topicModal').classList.remove('hidden');
+        }
+
+        function hideTopicModal() {
+            document.getElementById('topicModal').classList.add('hidden');
+            document.getElementById('topicForm').reset();
+            document.getElementById('bannerPreview').classList.add('hidden');
+        }
+
+        async function handleCreateTopic(event) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                showToast('Please sign in to create topics', 'error');
+                return;
+            }
+            
+            if (currentRecordCount >= 999) {
+                showToast('Maximum limit of 999 items reached. Please delete some items first.', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('topicName').value.trim();
+            const description = document.getElementById('topicDescription').value.trim();
+            const bannerFile = document.getElementById('topicBanner').files[0];
+            
+            if (!name) {
+                showToast('Please enter a topic name', 'error');
+                return;
+            }
+            
+            const topicData = {
+                type: 'topic',
+                id: generateId(),
+                name,
+                description,
+                creator: currentUser.username,
+                createdAt: new Date().toISOString(),
+                postCount: 0,
+                banner: '',
+                moderators: currentUser.id
+            };
+            
+            if (bannerFile) {
+                processFile(bannerFile, async (bannerData) => {
+                    topicData.banner = bannerData;
+                    await createTopic(topicData);
+                });
+            } else {
+                await createTopic(topicData);
+            }
+        }
+        
+        async function createTopic(topicData) {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.create(topicData);
+                if (result.isOk) {
+                    hideTopicModal();
+                    showToast('Topic created successfully!');
+                } else {
+                    showToast('Failed to create topic. Please try again.', 'error');
+                }
+            }
+        }
+
+        // Pinned topics functions
+        async function togglePinTopic(topicId) {
+            if (!currentUser) {
+                showToast('Please sign in to pin topics', 'error');
+                return;
+            }
+            
+            const userPins = pinnedTopics.find(p => p.userId === currentUser.id);
+            
+            if (userPins) {
+                const topicIds = userPins.topicIds ? userPins.topicIds.split(',').filter(id => id) : [];
+                const isPinned = topicIds.includes(topicId);
+                
+                if (isPinned) {
+                    // Unpin
+                    const newTopicIds = topicIds.filter(id => id !== topicId);
+                    const updatedPins = { ...userPins, topicIds: newTopicIds.join(',') };
+                    
+                    if (window.dataSdk) {
+                        const result = await window.dataSdk.update(updatedPins);
+                        if (result.isOk) {
+                            showToast('Topic unpinned');
+                        }
+                    }
+                } else {
+                    // Pin
+                    if (topicIds.length >= 10) {
+                        showToast('Maximum 10 pinned topics allowed', 'error');
+                        return;
+                    }
+                    
+                    const newTopicIds = [...topicIds, topicId];
+                    const updatedPins = { ...userPins, topicIds: newTopicIds.join(',') };
+                    
+                    if (window.dataSdk) {
+                        const result = await window.dataSdk.update(updatedPins);
+                        if (result.isOk) {
+                            showToast('Topic pinned!');
+                        }
+                    }
+                }
+            } else {
+                // Create new pins record
+                if (currentRecordCount >= 999) {
+                    showToast('Maximum limit reached. Cannot pin topics.', 'error');
+                    return;
+                }
+                
+                const pinsData = {
+                    type: 'pinnedTopics',
+                    id: generateId(),
+                    userId: currentUser.id,
+                    topicIds: topicId,
+                    createdAt: new Date().toISOString()
+                };
+                
+                if (window.dataSdk) {
+                    const result = await window.dataSdk.create(pinsData);
+                    if (result.isOk) {
+                        showToast('Topic pinned!');
+                    }
+                }
+            }
+        }
+
+        function getUserPinnedTopicIds() {
+            if (!currentUser) return [];
+            const userPins = pinnedTopics.find(p => p.userId === currentUser.id);
+            return userPins ? (userPins.topicIds ? userPins.topicIds.split(',').filter(id => id) : []) : [];
+        }
+
+        function renderPinnedTopics() {
+            const pinnedTopicsList = document.getElementById('pinnedTopicsList');
+            
+            if (!currentUser) {
+                pinnedTopicsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-gray-400 mb-2">
+                            <svg class="mx-auto h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm text-gray-400">Sign in to pin your favorite topics</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const pinnedTopicIds = getUserPinnedTopicIds();
+            const userPinnedTopics = topics.filter(t => pinnedTopicIds.includes(t.id));
+            
+            if (userPinnedTopics.length === 0) {
+                pinnedTopicsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-gray-400 mb-2">
+                            <svg class="mx-auto h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-2">No pinned topics yet</p>
+                        <p class="text-xs text-gray-500">Browse topics to pin your favorites</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            pinnedTopicsList.innerHTML = '';
+            
+            userPinnedTopics.forEach(topic => {
+                const topicPosts = posts.filter(p => p.topicId === topic.id);
+                
+                const topicEl = document.createElement('div');
+                topicEl.className = `group p-3 hover:bg-gray-700 rounded-lg transition-colors cursor-pointer pinned-topic ${selectedTopic?.id === topic.id ? 'bg-orange-900' : ''}`;
+                topicEl.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div onclick="selectTopic('${topic.id}')" class="flex-1">
+                            <div class="flex items-center space-x-2">
+                                <svg class="h-4 w-4 text-orange-400" fill="white" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                                </svg>
+                                <div class="font-medium text-sm text-white">${topic.name}</div>
+                            </div>
+                            <div class="text-xs text-gray-400 ml-6">${topicPosts.length} posts</div>
+                        </div>
+                        <button onclick="togglePinTopic('${topic.id}')" class="text-orange-400 hover:text-orange-300 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity" title="Unpin topic">
+                            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                pinnedTopicsList.appendChild(topicEl);
+            });
+        }
+
+        function showBrowseTopicsModal() {
+            document.getElementById('browseTopicsModal').classList.remove('hidden');
+            renderAllTopics();
+        }
+
+        function hideBrowseTopicsModal() {
+            document.getElementById('browseTopicsModal').classList.add('hidden');
+        }
+
+        function renderAllTopics() {
+            const allTopicsList = document.getElementById('allTopicsList');
+            const postTopicSelect = document.getElementById('postTopic');
+            
+            // Update post topic dropdown
+            postTopicSelect.innerHTML = '<option value="">Select a topic...</option>';
+            
+            if (topics.length === 0) {
+                allTopicsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-gray-400 mb-4">
+                            <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-medium text-white mb-2">No topics yet</h3>
+                        <p class="text-gray-400">Be the first to create a topic!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            allTopicsList.innerHTML = '';
+            
+            const pinnedTopicIds = getUserPinnedTopicIds();
+            
+            // Sort topics by post count (most active first)
+            const sortedTopics = [...topics].sort((a, b) => {
+                const aPostCount = posts.filter(p => p.topicId === a.id).length;
+                const bPostCount = posts.filter(p => p.topicId === b.id).length;
+                return bPostCount - aPostCount;
+            });
+            
+            sortedTopics.forEach(topic => {
+                const topicPosts = posts.filter(p => p.topicId === topic.id);
+                const isPinned = pinnedTopicIds.includes(topic.id);
+                
+                // Add to browse modal
+                const topicEl = document.createElement('div');
+                topicEl.className = 'group flex items-center justify-between p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors';
+                topicEl.innerHTML = `
+                    <div onclick="selectTopicAndClose('${topic.id}')" class="flex-1 cursor-pointer">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <h3 class="font-medium text-white">${topic.name}</h3>
+                            ${isPinned ? '<svg class="h-4 w-4 text-orange-400" fill="white" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>' : ''}
+                        </div>
+                        <p class="text-sm text-gray-300 mb-2">${topic.description || 'No description'}</p>
+                        <div class="flex items-center space-x-4 text-xs text-gray-400">
+                            <span>Created by ${topic.creator}</span>
+                            <span>${topicPosts.length} posts</span>
+                            <span>${timeAgo(new Date(topic.createdAt).getTime())}</span>
+                        </div>
+                    </div>
+                    <button onclick="togglePinTopic('${topic.id}')" class="ml-4 p-2 rounded-lg hover:bg-gray-500 transition-colors" title="${isPinned ? 'Unpin topic' : 'Pin topic'}">
+                        <svg class="h-5 w-5 ${isPinned ? 'text-orange-400' : 'text-gray-400'}" fill="${isPinned ? 'white' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                        </svg>
+                    </button>
+                `;
+                allTopicsList.appendChild(topicEl);
+                
+                // Add to post dropdown
+                const optionEl = document.createElement('option');
+                optionEl.value = topic.id;
+                optionEl.textContent = `${isPinned ? '📌 ' : ''}${topic.name}`;
+                postTopicSelect.appendChild(optionEl);
+            });
+        }
+
+        function selectTopicAndClose(topicId) {
+            selectTopic(topicId);
+            hideBrowseTopicsModal();
+        }
+
+        function selectTopic(topicId) {
+            selectedTopic = topics.find(t => t.id === topicId);
+            renderPinnedTopics();
+            
+            // Filter posts by topic
+            if (selectedTopic) {
+                const filteredPosts = posts.filter(p => p.topicId === topicId);
+                const originalPosts = posts;
+                posts = filteredPosts;
+                renderPosts();
+                posts = originalPosts;
+            } else {
+                renderPosts();
+            }
+        }
+
+        // Post functions
+        async function handleCreatePost(event) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                showToast('Please sign in to create posts', 'error');
+                return;
+            }
+            
+            if (currentRecordCount >= 999) {
+                showToast('Maximum limit of 999 items reached. Please delete some items first.', 'error');
+                return;
+            }
+            
+            const title = document.getElementById('postTitle').value.trim();
+            const content = document.getElementById('postContent').value.trim();
+            const textColor = document.getElementById('postColor').value;
+            const topicId = document.getElementById('postTopic').value;
+            const imageFile = document.getElementById('postImage').files[0];
+            const videoFile = document.getElementById('postVideo').files[0];
+            
+            if (!title || !content) {
+                showToast('Please fill in title and content', 'error');
+                return;
+            }
+            
+            const postData = {
+                type: 'post',
+                id: generateId(),
+                title,
+                content,
+                author: currentUser.username,
+                authorId: currentUser.id,
+                authorAvatar: currentUser.avatar,
+                topicId: topicId || null,
+                textColor: textColor,
+                image: '',
+                video: '',
+                videoType: '',
+                createdAt: new Date().toISOString(),
+                likes: 0,
+                replies: 0
+            };
+            
+            if (imageFile && videoFile) {
+                showToast('Please select either an image or video, not both', 'error');
+                return;
+            }
+            
+            if (imageFile) {
+                processFile(imageFile, async (imageData) => {
+                    postData.image = imageData;
+                    await createPost(postData);
+                });
+            } else if (videoFile) {
+                postData.videoType = videoFile.type || 'video/mp4';
+                processFile(videoFile, async (videoData) => {
+                    postData.video = videoData;
+                    await createPost(postData);
+                });
+            } else {
+                await createPost(postData);
+            }
+        }
+
+        async function createPost(postData) {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.create(postData);
+                if (result.isOk) {
+                    document.getElementById('createPostForm').reset();
+                    hideMediaPreview();
+                    hideCreatePost();
+                    showToast('Post created successfully!');
+                } else {
+                    showToast('Failed to create post. Please try again.', 'error');
+                }
+            }
+        }
+
+        function renderPosts() {
+            const postsList = document.getElementById('postsList');
+            postsList.innerHTML = '';
+            
+            if (posts.length === 0) {
+                postsList.innerHTML = `
+                    <div class="bg-gray-800 rounded-lg shadow-sm p-8 text-center">
+                        <div class="text-gray-400 mb-4">
+                            <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-medium text-white mb-2">No posts yet</h3>
+                        <p class="text-gray-400 mb-4">Be the first to share something with the community!</p>
+                        ${currentUser ? '<p class="text-sm text-gray-500">Create your first post above to get started.</p>' : '<p class="text-sm text-gray-500">Sign in to start posting.</p>'}
+                    </div>
+                `;
+                return;
+            }
+            
+            const sortedPosts = [...posts].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            sortedPosts.forEach(post => {
+                const topic = topics.find(t => t.id === post.topicId);
+                const postLikes = likes.filter(l => l.postId === post.id);
+                const postReplies = replies.filter(r => r.postId === post.id);
+                const userLiked = currentUser && postLikes.some(l => l.userId === currentUser.id);
+                const postAuthor = users.find(u => u.username === post.author);
+                
+                const canDelete = currentUser && (
+                    currentUser.isAdmin || 
+                    post.authorId === currentUser.id || 
+                    (topic && topic.moderators && topic.moderators.split(',').includes(currentUser.id))
+                );
+                
+                const postEl = document.createElement('div');
+                postEl.className = 'bg-gray-800 rounded-lg shadow-sm p-6';
+                postEl.innerHTML = `
+                    <div class="flex items-start space-x-3">
+                        <img class="w-10 h-10 rounded-full" 
+                             src="${post.authorAvatar || `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2563eb"/><circle cx="20" cy="15" r="6" fill="white"/><path d="M20 22c-7 0-12 4-12 10h24c0-6-5-10-12-10z" fill="white"/></svg>')}`}" 
+                             alt="${post.author}">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-2 mb-2">
+                                    <span class="font-medium text-white">${post.author}</span>
+                                    ${postAuthor?.isAdmin ? '<span class="admin-badge">ADMIN</span>' : ''}
+                                    ${topic ? `<button onclick="selectTopic('${topic.id}')" class="text-xs bg-blue-900 text-blue-200 px-2 py-1 rounded-full hover:bg-blue-800 transition-colors cursor-pointer">${topic.name}</button>` : ''}
+                                    <span class="text-sm text-gray-400">${timeAgo(new Date(post.createdAt).getTime())}</span>
+                                    ${currentUser?.isAdmin && postAuthor && !postAuthor.isAdmin ? `
+                                        <button onclick="showBanUserModal('${postAuthor.id}', '${postAuthor.username}')" class="text-xs text-red-400 hover:text-red-300 ml-2">
+                                            🚫 Ban
+                                        </button>
+                                    ` : ''}
+                                </div>
+                                ${canDelete ? `
+                                    <button onclick="deletePost('${post.id}')" class="text-red-400 hover:text-red-300 p-1" title="Delete post">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                ` : ''}
+                            </div>
+                            <h3 class="text-lg font-semibold text-white mb-2">${post.title}</h3>
+                            <p class="mb-3" style="color: ${post.textColor || '#d1d5db'}">${formatLinksInText(post.content)}</p>
+                            
+                            ${post.image ? `<img src="${post.image}" alt="Post image" class="post-media mb-3">` : ''}
+                            ${post.video ? `
+                                <div class="video-container mb-3">
+                                    <video controls class="post-media">
+                                        <source src="${post.video}" type="${post.videoType || 'video/mp4'}">
+                                        Your browser does not support the video tag.
+                                    </video>
+                                </div>
+                            ` : ''}
+                            
+                            <div class="flex items-center space-x-6 text-sm text-gray-400">
+                                <button class="flex items-center space-x-1 hover:text-blue-400 ${userLiked ? 'text-blue-400' : ''}" 
+                                        onclick="toggleLike('${post.id}')">
+                                    <svg class="h-5 w-5" fill="${userLiked ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                    </svg>
+                                    <span>${postLikes.length}</span>
+                                </button>
+                                <button class="flex items-center space-x-1 hover:text-blue-400" onclick="toggleReplies('${post.id}')">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                                    </svg>
+                                    <span>${postReplies.length}</span>
+                                </button>
+                            </div>
+                            
+                            <div id="replies-${post.id}" class="hidden mt-4 space-y-3">
+                                ${postReplies.map(reply => {
+                                    const replyAuthor = users.find(u => u.username === reply.author);
+                                    return `
+                                    <div class="flex items-start space-x-2 bg-gray-700 p-3 rounded-lg">
+                                        <img class="w-6 h-6 rounded-full" 
+                                             src="${reply.authorAvatar || `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2563eb"/><circle cx="12" cy="9" r="3" fill="white"/><path d="M12 13c-4 0-7 2-7 6h14c0-4-3-6-7-6z" fill="white"/></svg>')}`}" 
+                                             alt="${reply.author}">
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2 mb-1">
+                                                <span class="text-sm font-medium text-white">${reply.author}</span>
+                                                ${replyAuthor?.isAdmin ? '<span class="admin-badge">ADMIN</span>' : ''}
+                                                <span class="text-xs text-gray-400">${timeAgo(new Date(reply.createdAt).getTime())}</span>
+                                            </div>
+                                            <p class="text-sm text-gray-300">${reply.content}</p>
+                                        </div>
+                                    </div>
+                                `}).join('')}
+                                
+                                ${currentUser ? `
+                                    <form onsubmit="addReply(event, '${post.id}')" class="flex space-x-2">
+                                        <input type="text" placeholder="Write a reply..." 
+                                               class="flex-1 p-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+                                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">
+                                            Reply
+                                        </button>
+                                    </form>
+                                ` : '<p class="text-sm text-gray-400 italic">Sign in to reply</p>'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                postsList.appendChild(postEl);
+            });
+        }
+
+        // Delete post function
+        async function deletePost(postId) {
+            if (!currentUser) {
+                showToast('Please sign in first', 'error');
+                return;
+            }
+            
+            const post = posts.find(p => p.id === postId);
+            if (!post) {
+                showToast('Post not found', 'error');
+                return;
+            }
+            
+            const topic = topics.find(t => t.id === post.topicId);
+            const canDelete = currentUser.isAdmin || 
+                              post.authorId === currentUser.id || 
+                              (topic && topic.moderators && topic.moderators.split(',').includes(currentUser.id));
+            
+            if (!canDelete) {
+                showToast('You do not have permission to delete this post', 'error');
+                return;
+            }
+            
+            if (window.dataSdk) {
+                const result = await window.dataSdk.delete(post);
+                if (result.isOk) {
+                    showToast('Post deleted successfully');
+                    
+                    // Delete associated likes and replies
+                    const postLikes = likes.filter(l => l.postId === postId);
+                    const postReplies = replies.filter(r => r.postId === postId);
+                    
+                    for (const like of postLikes) {
+                        await window.dataSdk.delete(like);
+                    }
+                    
+                    for (const reply of postReplies) {
+                        await window.dataSdk.delete(reply);
+                    }
+                } else {
+                    showToast('Failed to delete post', 'error');
+                }
+            }
+        }
+        
+        // Interaction functions
+        async function toggleLike(postId) {
+            if (!currentUser) {
+                showToast('Please sign in to like posts', 'error');
+                return;
+            }
+            
+            const existingLike = likes.find(l => l.postId === postId && l.userId === currentUser.id);
+            
+            if (existingLike) {
+                if (window.dataSdk) {
+                    const result = await window.dataSdk.delete(existingLike);
+                    if (!result.isOk) {
+                        showToast('Failed to unlike post', 'error');
+                    }
+                }
+            } else {
+                if (currentRecordCount >= 999) {
+                    showToast('Maximum limit reached. Cannot add more likes.', 'error');
+                    return;
+                }
+                
+                const likeData = {
+                    type: 'like',
+                    id: generateId(),
+                    postId,
+                    userId: currentUser.id,
+                    username: currentUser.username,
+                    createdAt: new Date().toISOString()
+                };
+                
+                if (window.dataSdk) {
+                    const result = await window.dataSdk.create(likeData);
+                    if (!result.isOk) {
+                        showToast('Failed to like post', 'error');
+                    }
+                }
+            }
+        }
+
+        function toggleReplies(postId) {
+            const repliesEl = document.getElementById(`replies-${postId}`);
+            repliesEl.classList.toggle('hidden');
+        }
+
+        async function addReply(event, postId) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                showToast('Please sign in to reply', 'error');
+                return;
+            }
+            
+            if (currentRecordCount >= 999) {
+                showToast('Maximum limit reached. Cannot add more replies.', 'error');
+                return;
+            }
+            
+            const input = event.target.querySelector('input');
+            const content = input.value.trim();
+            
+            if (!content) return;
+            
+            const replyData = {
+                type: 'reply',
+                id: generateId(),
+                postId,
+                content,
+                author: currentUser.username,
+                authorAvatar: currentUser.avatar,
+                createdAt: new Date().toISOString()
+            };
+            
+            if (window.dataSdk) {
+                const result = await window.dataSdk.create(replyData);
+                if (result.isOk) {
+                    input.value = '';
+                    showToast('Reply added!');
+                } else {
+                    showToast('Failed to add reply', 'error');
+                }
+            }
+        }
+
+        // Media handling
+        function handleMediaUpload(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            const mediaPreview = document.getElementById('mediaPreview');
+            
+            input.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                if (inputId === 'postImage') {
+                    document.getElementById('postVideo').value = '';
+                    document.getElementById('videoPreview').classList.add('hidden');
+                } else {
+                    document.getElementById('postImage').value = '';
+                    document.getElementById('imagePreview').classList.add('hidden');
+                }
+                
+                processFile(file, (data) => {
+                    preview.src = data;
+                    preview.classList.remove('hidden');
+                    mediaPreview.classList.remove('hidden');
+                });
+            });
+        }
+
+        function hideMediaPreview() {
+            document.getElementById('mediaPreview').classList.add('hidden');
+            document.getElementById('imagePreview').classList.add('hidden');
+            document.getElementById('videoPreview').classList.add('hidden');
+            document.getElementById('postImage').value = '';
+            document.getElementById('postVideo').value = '';
+        }
+
+        // Search functionality
+        function handleSearch(query, searchType = null) {
+            if (!query.trim()) {
+                renderPosts();
+                return;
+            }
+            
+            if (!searchType) {
+                const desktopFilter = document.getElementById('searchFilter');
+                const mobileFilter = document.getElementById('mobileSearchFilter');
+                searchType = desktopFilter?.value || mobileFilter?.value || 'posts';
+            }
+            
+            const postsList = document.getElementById('postsList');
+            
+            if (searchType === 'topics') {
+                const filteredTopics = topics.filter(topic => {
+                    return topic.name.toLowerCase().includes(query.toLowerCase()) ||
+                           topic.description.toLowerCase().includes(query.toLowerCase()) ||
+                           topic.creator.toLowerCase().includes(query.toLowerCase());
+                });
+                
+                postsList.innerHTML = '';
+                
+                if (filteredTopics.length === 0) {
+                    postsList.innerHTML = `
+                        <div class="bg-gray-800 rounded-lg shadow-sm p-8 text-center">
+                            <div class="text-gray-400 mb-4">
+                                <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-medium text-white mb-2">No topics found</h3>
+                            <p class="text-gray-400">Try searching with different keywords.</p>
+                        </div>
+                    `;
+                } else {
+                    filteredTopics.forEach(topic => {
+                        const topicPosts = posts.filter(p => p.topicId === topic.id);
+                        const topicEl = document.createElement('div');
+                        topicEl.className = 'bg-gray-800 rounded-lg shadow-sm overflow-hidden cursor-pointer hover:bg-gray-700 transition-colors';
+                        topicEl.onclick = () => selectTopic(topic.id);
+                        topicEl.innerHTML = `
+                            ${topic.banner ? `<img src="${topic.banner}" alt="${topic.name} banner" class="w-full h-32 object-cover">` : ''}
+                            <div class="p-6">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-semibold text-white mb-2">${topic.name}</h3>
+                                        <p class="text-gray-300 mb-3">${topic.description || 'No description'}</p>
+                                        <div class="flex items-center space-x-4 text-sm text-gray-400">
+                                            <span>Created by ${topic.creator}</span>
+                                            <span>${topicPosts.length} posts</span>
+                                            <span>${timeAgo(new Date(topic.createdAt).getTime())}</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-orange-400">
+                                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        postsList.appendChild(topicEl);
+                    });
+                }
+            } else {
+                const filteredPosts = posts.filter(post => {
+                    const topic = topics.find(t => t.id === post.topicId);
+                    return post.title.toLowerCase().includes(query.toLowerCase()) ||
+                           post.content.toLowerCase().includes(query.toLowerCase()) ||
+                           post.author.toLowerCase().includes(query.toLowerCase()) ||
+                           (topic && topic.name.toLowerCase().includes(query.toLowerCase()));
+                });
+                
+                postsList.innerHTML = '';
+                
+                if (filteredPosts.length === 0) {
+                    postsList.innerHTML = `
+                        <div class="bg-gray-800 rounded-lg shadow-sm p-8 text-center">
+                            <div class="text-gray-400 mb-4">
+                                <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-medium text-white mb-2">No posts found</h3>
+                            <p class="text-gray-400">Try searching with different keywords.</p>
+                        </div>
+                    `;
+                } else {
+                    const originalPosts = posts;
+                    posts = filteredPosts;
+                    renderPosts();
+                    posts = originalPosts;
+                }
+            }
+        }
+
+        // Notifications
+        function updateNotifications() {
+            const badge = document.getElementById('notificationBadge');
+            const unreadCount = notifications.filter(n => !n.read && (n.userId === 'all' || n.userId === currentUser?.id)).length;
+            
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function toggleNotifications() {
+            const panel = document.getElementById('notificationsPanel');
+            panel.classList.toggle('hidden');
+            
+            if (!panel.classList.contains('hidden')) {
+                renderNotifications();
+            }
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notificationsList');
+            const userNotifications = notifications.filter(n => n.userId === 'all' || n.userId === currentUser?.id);
+            
+            if (userNotifications.length === 0) {
+                list.innerHTML = '<div class="p-4 text-center text-gray-400">No notifications</div>';
+                return;
+            }
+            
+            list.innerHTML = userNotifications.map(notification => `
+                <div class="p-4 hover:bg-gray-700 ${notification.read ? 'opacity-60' : ''}">
+                    <p class="text-sm text-white">${notification.message}</p>
+                    <p class="text-xs text-gray-400 mt-1">${timeAgo(new Date(notification.createdAt).getTime())}</p>
+                </div>
+            `).join('');
+        }
+
+        async function clearAllNotifications() {
+            if (!currentUser) return;
+            
+            const userNotifications = notifications.filter(n => n.userId === 'all' || n.userId === currentUser.id);
+            
+            for (const notification of userNotifications) {
+                if (window.dataSdk) {
+                    await window.dataSdk.delete(notification);
+                }
+            }
+            
+            showToast('All notifications cleared');
+        }
+
+        // Show/hide functions
+        function showCreatePost() {
+            if (!currentUser) {
+                showToast('Please sign in to create posts', 'error');
+                return;
+            }
+            document.getElementById('createPostButton').classList.add('hidden');
+            document.getElementById('createPostSection').classList.remove('hidden');
+        }
+
+        function hideCreatePost() {
+            document.getElementById('createPostButton').classList.remove('hidden');
+            document.getElementById('createPostSection').classList.add('hidden');
+            document.getElementById('createPostForm').reset();
+            hideMediaPreview();
+        }
+
+        // Event listeners setup
+        function setupEventListeners() {
+            // Auth
+            document.getElementById('authBtn').addEventListener('click', handleAuthButton);
+            document.getElementById('authForm').addEventListener('submit', handleAuth);
+            document.getElementById('cancelAuth').addEventListener('click', hideAuthModal);
+            document.getElementById('toggleAuthMode').addEventListener('click', toggleAuthMode);
+            
+            // Profile
+            document.getElementById('profileForm').addEventListener('submit', handleProfileUpdate);
+            document.getElementById('cancelProfile').addEventListener('click', hideProfileModal);
+            document.getElementById('closeProfileModal').addEventListener('click', hideProfileModal);
+            
+            // Admin
+            document.getElementById('banUserForm').addEventListener('submit', handleBanUser);
+            document.getElementById('cancelBan').addEventListener('click', hideBanUserModal);
+            document.getElementById('closeBanModal').addEventListener('click', hideBanUserModal);
+            document.getElementById('forceUpdateBtn').addEventListener('click', showForceUpdateModal);
+            document.getElementById('forceUpdateForm').addEventListener('submit', handleForceUpdate);
+            document.getElementById('cancelUpdate').addEventListener('click', hideForceUpdateModal);
+            document.getElementById('closeUpdateModal').addEventListener('click', hideForceUpdateModal);
+            
+            // Topics
+            document.getElementById('createTopicBtn').addEventListener('click', showTopicModal);
+            document.getElementById('topicForm').addEventListener('submit', handleCreateTopic);
+            document.getElementById('cancelTopic').addEventListener('click', hideTopicModal);
+            document.getElementById('browseTopicsBtn').addEventListener('click', showBrowseTopicsModal);
+            document.getElementById('closeBrowseTopics').addEventListener('click', hideBrowseTopicsModal);
+            
+            // Posts
+            document.getElementById('createPostForm').addEventListener('submit', handleCreatePost);
+            document.getElementById('closeCreatePost').addEventListener('click', hideCreatePost);
+            document.getElementById('removeMedia').addEventListener('click', hideMediaPreview);
+            
+            // Media uploads
+            handleMediaUpload('postImage', 'imagePreview');
+            handleMediaUpload('postVideo', 'videoPreview');
+            
+            // Profile picture upload
+            document.getElementById('newProfilePic').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                processFile(file, (data) => {
+                    document.getElementById('profilePreview').src = data;
+                }, true);
+            });
+            
+            // Topic banner upload
+            document.getElementById('topicBanner').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                processFile(file, (data) => {
+                    document.getElementById('bannerPreviewImg').src = data;
+                    document.getElementById('bannerPreview').classList.remove('hidden');
+                });
+            });
+            
+            document.getElementById('removeBanner').addEventListener('click', function() {
+                document.getElementById('topicBanner').value = '';
+                document.getElementById('bannerPreview').classList.add('hidden');
+            });
+            
+            // Search
+            document.getElementById('searchInput').addEventListener('input', (e) => handleSearch(e.target.value));
+            document.getElementById('mobileSearchInput').addEventListener('input', (e) => handleSearch(e.target.value));
+            
+            // Search filter change handlers
+            document.getElementById('searchFilter').addEventListener('change', (e) => {
+                const query = document.getElementById('searchInput').value;
+                const placeholder = e.target.value === 'topics' ? 'Search topics...' : 'Search posts...';
+                document.getElementById('searchInput').placeholder = placeholder;
+                if (query) handleSearch(query, e.target.value);
+            });
+            
+            document.getElementById('mobileSearchFilter').addEventListener('change', (e) => {
+                const query = document.getElementById('mobileSearchInput').value;
+                const placeholder = e.target.value === 'topics' ? 'Search topics...' : 'Search posts...';
+                document.getElementById('mobileSearchInput').placeholder = placeholder;
+                if (query) handleSearch(query, e.target.value);
+            });
+            
+            // Notifications
+            document.getElementById('notificationBtn').addEventListener('click', toggleNotifications);
+            document.getElementById('clearAllNotifications').addEventListener('click', clearAllNotifications);
+            
+            // Close notifications when clicking outside
+            document.addEventListener('click', (e) => {
+                const panel = document.getElementById('notificationsPanel');
+                const btn = document.getElementById('notificationBtn');
+                if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                    panel.classList.add('hidden');
+                }
+            });
+            
+            // Close modals when clicking outside
+            document.getElementById('authModal').addEventListener('click', (e) => {
+                if (e.target.id === 'authModal') hideAuthModal();
+            });
+            
+            document.getElementById('topicModal').addEventListener('click', (e) => {
+                if (e.target.id === 'topicModal') hideTopicModal();
+            });
+            
+            document.getElementById('profileModal').addEventListener('click', (e) => {
+                if (e.target.id === 'profileModal') hideProfileModal();
+            });
+            
+            document.getElementById('browseTopicsModal').addEventListener('click', (e) => {
+                if (e.target.id === 'browseTopicsModal') hideBrowseTopicsModal();
+            });
+            
+            document.getElementById('banUserModal').addEventListener('click', (e) => {
+                if (e.target.id === 'banUserModal') hideBanUserModal();
+            });
+            
+            document.getElementById('forceUpdateModal').addEventListener('click', (e) => {
+                if (e.target.id === 'forceUpdateModal') hideForceUpdateModal();
+            });
+        }
+
+        // Global functions for inline event handlers
+        window.toggleLike = toggleLike;
+        window.toggleReplies = toggleReplies;
+        window.addReply = addReply;
+        window.showProfileModal = showProfileModal;
+        window.showCreatePost = showCreatePost;
+        window.selectTopic = selectTopic;
+        window.selectTopicAndClose = selectTopicAndClose;
+        window.togglePinTopic = togglePinTopic;
+        window.showBanUserModal = showBanUserModal;
+        window.deletePost = deletePost;
+
+        // Initialize app when DOM is ready
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a8bf133b013b0dc',t:'MTc2NDg1ODAwMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
